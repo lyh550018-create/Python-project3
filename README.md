@@ -1,49 +1,68 @@
-# Blog —— Django 博客系统（Python 程序设计 项目三）
+# Python-project3 小项目三
 
-本项目对应教科书 19-1 Blog 与 19-5 Protected Blog 两次练习：所有帖子公开可读，发帖、编辑等写操作受登录与作者归属保护。
+用 Django 写一个博客网站，对应教科书的 19-1 Blog 和 19-5 Protected Blog 两次练习。帖子全部公开可读，不需要登录；发帖要先登录，保存时自动把当前用户记为作者；编辑只有作者本人能做，视图在处理表单之前先校验归属，非作者一律 404。
 
-## 功能清单
+## 代码结构
 
-- 帖子模型 `BlogPost`：`title`、`text`、`date_added`（自动时间戳）、`owner`（外键关联用户）
-- 首页按发布时间先后（chronological order）公开列出全部帖子，未登录也可浏览
-- 账号系统：注册（`UserCreationForm`，注册后自动登录）、登录、退出（Django 内置 auth）
-- 发帖：仅登录用户可用；保存时自动把当前登录用户记为作者
-- 编辑：仅作者本人可编辑；编辑视图在**处理表单之前**校验归属，非作者一律返回 404
-- admin 后台：帖子列表展示标题、作者、时间，超级用户可管理
+请求流程：浏览器 → Blog/urls.py 总路由 → 各 app 的 urls.py → views.py 经 ORM 查库 → templates 渲染。
 
-## 目录结构
+目录树：
 
-```
-Blog/
+```text
+Python-project3/
 ├── manage.py              # Django 管理命令入口
 ├── requirements.txt       # 依赖清单
-├── db.sqlite3             # 演示数据库（内置 admin/test 两个账号与 4 篇示例帖）
+├── db.sqlite3             # 演示数据库（admin/test 两个账号 + 4 篇示例帖）
 ├── Blog/                  # 项目全局配置
-│   ├── settings.py        #   应用注册、模板、登录跳转等设置
-│   └── urls.py            #   总路由（admin / accounts / blogs 分发）
+│   ├── settings.py        # 应用注册、时区、登录跳转
+│   └── urls.py            # 总路由（admin / accounts / blogs）
 ├── blogs/                 # 帖子业务
-│   ├── models.py          #   BlogPost 模型
-│   ├── views.py           #   首页 / 发帖 / 编辑三个视图
-│   ├── forms.py           #   BlogPostForm（标题 + 正文）
-│   ├── admin.py           #   后台注册与列表列配置
-│   ├── urls.py            #   帖子相关路由
-│   ├── migrations/        #   数据库迁移记录
-│   └── templates/blogs/   #   base / index / new_post / edit_post 模板
-└── accounts/              # 账号业务
-    ├── views.py           #   注册视图
-    ├── urls.py            #   内置 auth 路由 + 注册路由
-    └── templates/registration/   # login / register 模板
+│   ├── models.py          # BlogPost：title、text、date_added、owner
+│   ├── views.py           # 首页 / 发帖 / 编辑三个视图
+│   ├── forms.py           # BlogPostForm（标题 + 正文）
+│   ├── admin.py           # 后台注册，列表列为标题、作者、时间
+│   ├── urls.py            # 帖子相关路由
+│   ├── migrations/        # 迁移记录
+│   └── templates/blogs/   # base / index / new_post / edit_post
+├── accounts/              # 账号业务
+│   ├── views.py           # 注册视图（UserCreationForm，注册后自动登录）
+│   ├── urls.py            # 内置 auth 路由 + 注册路由
+│   └── templates/registration/   # login / register
+└── report/                # 实验报告 PDF 与 LaTeX 源
 ```
 
-（未列出的 asgi.py、wsgi.py、apps.py、tests.py、migrations 等为 startproject 与 startapp 自动生成的脚手架文件。）
+asgi.py、wsgi.py、apps.py、tests.py 这些是 startproject 和 startapp 自动生成的脚手架，没有改动。
 
-## 环境要求
+views.py 里三个视图：
 
-- Python 3.13（开发环境实测 3.13.14）
-- Django 5.2.20（见 `requirements.txt`）
-- 数据库：SQLite（随 Python 内置，无需安装）
+- index：全部帖子按发布时间正序（chronological order）列出，匿名可读。
+- new_post：登录才能进；GET 给空表单，POST 校验通过后 save(commit=False) 补上 owner 再保存，重定向回首页。
+- edit_post：先 get_object_or_404 取帖、比对 owner，非作者抛 404，通过之后才处理表单——顺序就是 19-5 的要求。
 
-## 安装与运行
+页面：
+
+- /：首页，公开
+- /new_post/：发帖，需登录
+- /edit_post/<id>/：编辑，需登录且为作者
+- /accounts/register/、/accounts/login/、/accounts/logout/：注册、登录、退出
+- /admin/：后台，超级用户
+
+## 依赖清单
+
+见 requirements.txt，只有 Django 和它依赖的 asgiref、sqlparse、tzdata。
+
+## 数据
+
+db.sqlite3 随仓库提供，里面有 admin（超级用户）和 test（普通用户）两个账号、4 篇示例帖，打开就能演示。密码未公开，演示前先各重置一次：
+
+```bash
+python manage.py changepassword admin
+python manage.py changepassword test
+```
+
+## 运行
+
+在仓库根目录执行：
 
 ```bash
 pip install -r requirements.txt
@@ -51,37 +70,6 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-浏览器打开 <http://127.0.0.1:8000/>。国内网络安装依赖可走镜像：
+浏览器打开 http://127.0.0.1:8000/。国内网络装依赖可以走镜像：pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
 
-```bash
-pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
-```
-
-## 演示账号
-
-仓库内置的 `db.sqlite3` 已包含两个账号与 4 篇示例帖子，开箱即可演示：
-
-| 用户名 | 角色 | 用途 |
-|---|---|---|
-| admin | 超级用户 | 可进 `/admin/` 后台；示例帖子作者，演示“编辑自己的帖子” |
-| test | 普通用户 | 演示“登录后可发帖、但不能编辑别人的帖子” |
-
-密码为提交者本地演示所设，未随仓库公开。首次演示前建议分别重置两个账号的密码：
-
-```bash
-python manage.py changepassword admin
-python manage.py changepassword test
-```
-
-也可以直接在网站“注册”页新建自己的账号。
-
-## 页面路由
-
-| 路径 | 说明 |
-|---|---|
-| `/` | 首页：全部帖子（按发布时间顺序） |
-| `/new_post/` | 发帖（需登录） |
-| `/edit_post/<id>/` | 编辑帖子（需登录且为作者本人） |
-| `/accounts/register/` | 注册 |
-| `/accounts/login/`、`/accounts/logout/` | 登录、退出 |
-| `/admin/` | 后台管理（超级用户） |
+实验报告在 report/项目三-实验报告.pdf。

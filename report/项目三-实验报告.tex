@@ -1,0 +1,318 @@
+% ============================================================
+%  深圳大学实验报告（SZU Experiment Report Template）
+%  小项目三：基于 Django 的博客网站（19-1 Blog + 19-5 Protected Blog）
+%  编译方式：XeLaTeX / tectonic（本机）
+% ============================================================
+
+\documentclass[a4paper,12pt]{article}
+
+% ----------------------------
+% 中文与字体支持
+% ----------------------------
+\usepackage{fontspec}
+\usepackage{xeCJK}
+% 本机没有 Noto Serif CJK SC 时退回宋体
+\IfFontExistsTF{Noto Serif CJK SC}
+  {\setCJKmainfont{Noto Serif CJK SC}}
+  {\setCJKmainfont{SimSun}}
+
+% ----------------------------
+% 页面设置与常用宏包
+% ----------------------------
+\usepackage{geometry}
+\geometry{left=1in, right=1in, top=1in, bottom=1in}
+
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{verbatim}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{indentfirst}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\floatsep}{10pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\setlength{\belowcaptionskip}{0pt}
+
+% ----------------------------
+% 中文排版设置
+% ----------------------------
+\setlength{\parindent}{2em}
+\linespread{1.13}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+
+\fancyhf{}
+
+% ============================================================
+%                      文档开始
+% ============================================================
+
+\begin{document}
+
+% ============================================================
+% 封面页
+% ============================================================
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    \Huge{\textbf{深 \ 圳 \ 大 \ 学 \ 实 \ 验 \ 报 \ 告}}\\[1.5cm]
+
+    {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python 程序设计}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{项目名称}}
+\underline{\makebox[8cm][c]{小项目三：Django 博客网站}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{学 \quad \quad 院}}
+\underline{\makebox[8cm][c]{人工智能学院}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
+\underline{\makebox[8cm][c]{人工智能（IEEE）}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{指导教师}}
+\underline{\makebox[8cm][c]{舒婷}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
+\underline{\makebox[3cm][c]{林于航}}
+\hspace{0.5cm}
+\textbf{学号}
+\underline{\makebox[3cm][c]{2025270140}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{实验时间}}
+\underline{\makebox[8cm][c]{2026 年 12 月 12 日}}}\\[0.5cm]
+{\Large
+\noindent\makebox[3.2cm][l]{\textbf{提交时间}}
+\underline{\makebox[8cm][c]{2026 年 12 月 12 日}}}\\[1.5cm]
+
+    \vfill
+    \Large{\textbf{教务处制}}
+\end{titlepage}
+
+\newpage
+
+% ============================================================
+% 正文部分
+% ============================================================
+
+\noindent\textbf{代码仓库：}\url{https://github.com/lyh550018-create/Python-project3}
+
+\vspace{0.4cm}
+
+\section{Objectives}
+
+本次作业来自教科书第 18--19 章的两个练习。19-1 Blog 要求：新建名为 Blog 的 Django 项目，在其中创建应用 blogs，定义模型 BlogPost，包含 title、text、date\_added 三个字段；创建超级用户，在 admin 后台发布若干短帖；首页按时间顺序展示全部帖子；提供新建帖子与编辑帖子两张表单并实际填写测试。19-5 Protected Blog 在此基础上增加权限：每篇帖子关联一个用户；所有帖子公开可读，但只有注册用户能发帖和编辑已有帖子；编辑视图必须在处理表单之前确认正在编辑的是本人的帖子。
+
+系统的输入是用户在浏览器中发出的请求与表单数据，输出是服务器渲染的 HTML 页面，数据持久化在 SQLite 数据库。最终交付一个可运行的网站，以及附带 README（项目结构、运行步骤、演示账号）与依赖清单的代码仓库。
+
+\section{Overview}
+
+网站按 Django 的 MTV 模式组织：URL 路由把请求分派给视图函数，视图通过模型（ORM）读写数据库，再把数据交给模板渲染成页面。数据库使用 Django 默认的 SQLite，零配置即可运行。
+
+代码分为三层（表~\ref{tab:modules}）：Blog 是项目配置层，负责全局设置与路由分发；blogs 是业务层，负责帖子模型、三个视图（首页、发帖、编辑）、表单与模板；accounts 是账号层，注册视图自行实现，登录与退出直接挂载 Django 内置的 auth 路由。
+
+路由与权限一览：/（GET，公开）、/new\_post/（GET/POST，需登录）、/edit\_post/<id>/（GET/POST，需登录且为作者）、/accounts/（注册/登录/退出，公开）、/admin/（超级用户）。本项目没有数据清洗或预处理环节，输入即浏览器提交的表单数据。
+
+\begin{table}[H]
+\centering
+\caption{模块职责划分}
+\label{tab:modules}
+\small
+\begin{tabular}{lll}
+\toprule
+模块 & 职责 & 关键文件 \\
+\midrule
+Blog（项目配置） & 全局设置、总路由分发 & settings.py、urls.py \\
+blogs（帖子业务） & 模型、视图、表单、模板 & models.py、views.py、forms.py \\
+accounts（账号业务） & 注册视图、登录/退出路由 & views.py、urls.py \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+有三个设计决策值得说明。第一，owner 字段从建模之日起就写进模型（外键关联 User），而不是像教科书的 Learning Log 那样先有数据再加字段——后者迁移时还要为已有行指定一次性默认用户，本次不存在这笔历史账。第二，读写分开治理：19-5 要求帖子全部公开，因此首页查询不过滤，仅用 \texttt{order\_by('date\_added')} 按发布时间正序排列，对应题目的 chronological order；写操作则两层防护，\texttt{@login\_required} 挡住未登录用户（重定向到登录页并携带 next 参数），视图内部再校验作者归属。第三，编辑视图的检查顺序：先取帖子（\texttt{get\_object\_or\_404}，不存在的 id 直接返回 404 而非 500 服务器错误），再比对 owner，非作者抛 Http404，通过之后才进入表单处理：
+
+\begin{verbatim}
+    post = get_object_or_404(BlogPost, id=post_id)
+    if post.owner != request.user:
+        raise Http404          # 归属校验先于表单处理
+\end{verbatim}
+
+这一顺序正是 19-5 中 ``make sure the user is editing their own post before processing the form'' 的字面要求；若先 \texttt{is\_valid()} 再查权限，顺序即不合题意。
+
+\section{Implementations}
+
+模型字段如表~\ref{tab:model} 所示。date\_added 使用 auto\_now\_add=True，保存时自动写入当前时间，因此不出现在表单里；owner 外键的删除策略为 CASCADE，删除用户时其帖子一并删除。
+
+\begin{table}[H]
+\centering
+\caption{BlogPost 模型字段规格}
+\label{tab:model}
+\small
+\begin{tabular}{lll}
+\toprule
+字段 & 类型与约束 & 作用 \\
+\midrule
+title & CharField(max\_length=200) & 帖子标题，必填，最长 200 字符 \\
+text & TextField & 帖子正文，不限长度 \\
+date\_added & DateTimeField(auto\_now\_add=True) & 保存时自动写入的时间戳 \\
+owner & ForeignKey(User, on\_delete=CASCADE) & 作者，外键关联内置用户表 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+表单用 ModelForm 从模型生成，只暴露 title 与 text 两个字段，正文控件为 80 列的多行文本框。发帖与编辑两个视图沿用教科书"一个视图同时处理 GET 与 POST"的模式：
+
+\begin{verbatim}
+def new_post(request):            # @login_required
+    # GET: 空表单 BlogPostForm()
+    # POST: save(commit=False) -> owner=request.user -> save() -> 重定向
+def edit_post(request, post_id):  # @login_required
+    # get_object_or_404 -> owner 校验(Http404) -> GET 预填 / POST 保存
+\end{verbatim}
+
+发帖时 \texttt{commit=False} 先不落库，补上 owner 再保存，是为了保证外键非空约束不被违反；编辑时表单带 instance，save() 执行的是 UPDATE 而非 INSERT。成功提交后一律重定向（Post/Redirect/Get），避免刷新页面造成重复提交。
+
+账号部分：accounts/urls.py 用一行 \texttt{include('django.contrib.auth.urls')} 获得内置的登录、退出等路由，另加一个基于 UserCreationForm 的注册视图，注册成功后调用 login() 直接登录。模板层用 base.html 做继承，导航栏按登录状态切换：未登录显示"登录/注册"，已登录显示用户名与退出按钮（Django 5 规定退出必须 POST 提交，故用表单实现）；所有 POST 表单都带 \texttt{\{\% csrf\_token \%\}}。
+
+边界处理方面：不存在的帖子 id 由 \texttt{get\_object\_or\_404} 返回 404；首页空列表显示"还没有帖子"（\texttt{\{\% empty \%\}} 分支）；表单校验失败时错误随重渲染的表单回显（form.as\_div 自带）。
+
+本人贡献：独立完成环境搭建（Python 3.13 + Django 5.2.20）、模型与迁移、三个视图与表单、账号与模板的全部编码键入，按 Demo 脚本完成功能测试并截取全部证据图；AI 助手用于知识点讲解、报错定位与文档措辞润色，所有代码均在本机实际运行验证，仓库按功能分步保留了 7 条提交记录。
+
+\section{Results}
+
+复现方式（详见仓库 README）：在 Python 3.13.14 + Django 5.2.20 环境下，\texttt{pip install -r requirements.txt} 安装依赖，\texttt{python manage.py migrate} 初始化数据库，\texttt{python manage.py runserver} 启动开发服务器，浏览器打开 http://127.0.0.1:8000/。仓库内置的 db.sqlite3 包含 admin（超级用户）与 test（普通用户）两个演示账号及 4 篇示例帖子；重置密码的命令见 README。
+
+按作业末页给出的 Demo 脚本逐项验证。第一项，未登录浏览：全部帖子公开可见（图~\ref{fig:public} 左）；点"写新帖"被重定向到登录页，地址栏携带 next=/new\_post/（图~\ref{fig:public} 右），说明未登录无法进入发帖流程。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.44\linewidth]{figs/fig1a.png}\hfill
+    \includegraphics[width=0.44\linewidth]{figs/fig1b.png}
+    \caption{左：未登录状态的首页，全部帖子公开可见，导航仅"登录/注册"；右：未登录点击"写新帖"后被重定向到登录页，地址栏携带 next=/new\_post/}
+    \label{fig:public}
+\end{figure}
+
+第二项，发帖：以 admin 登录后打开发帖表单（图~\ref{fig:form}），提交后新帖立即出现在首页列表中（图~\ref{fig:listed}），作者显示为 admin。第三项，编辑自己的帖子：编辑页预填原有标题与正文（图~\ref{fig:edit} 左）；修改正文并保存后返回首页，该帖正文已更新（图~\ref{fig:edit-save}），且发布时间保持原值，说明编辑提交真正落库。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.47\linewidth]{figs/fig2a.png}
+    \caption{登录后的发帖表单}
+    \label{fig:form}
+\end{figure}
+
+第四项，越权被拒：换用 test 账号登录后，手动访问 /edit\_post/1/（admin 的帖子），返回 404 页面（图~\ref{fig:edit} 右），页面信息中的"由：blogs.views.edit\_post"表明这是视图内部的归属校验在生效，而非 URL 未配置。
+
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.32\linewidth]{figs/fig2b.png}
+    \caption{发布成功后新帖出现在首页列表末尾（按发布时间正序）}
+    \label{fig:listed}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.38\linewidth]{figs/fig3a.png}\hfill
+    \includegraphics[width=0.46\linewidth]{figs/fig3b.png}
+    \caption{左：编辑自己的帖子，表单预填原有内容；右：test 账号访问他人帖子编辑页，被归属校验拦截返回 404}
+    \label{fig:edit}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.33\linewidth]{figs/fig6.png}
+    \caption{编辑保存后的首页：test1 的正文已更新为 text1111，发布时间保持原值}
+    \label{fig:edit-save}
+\end{figure}
+
+第五项，admin 后台：超级用户在后台新增 hello、test1 两篇短帖（图~\ref{fig:admin} 左）；admin.py 中通过 list\_display 把列表列配置为标题、作者与时间（图~\ref{fig:admin} 右），每篇帖子都挂在一个具体用户上。第六项，环境与配置自检：内置应用的迁移全部 OK，runserver 启动时的系统检查输出 0 issues，开发服务器在 127.0.0.1:8000 正常应答 GET / 200（图~\ref{fig:env}）。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.47\linewidth]{figs/fig4a.png}\hfill
+    \includegraphics[width=0.38\linewidth]{figs/fig4b.png}
+    \caption{左：admin 后台发帖后的列表页，提示 hello 新增成功，共 2 篇；右：admin.py 中 list\_display 配置标题、作者、时间三列}
+    \label{fig:admin}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.58\linewidth]{figs/fig5.png}
+    \caption{终端证据：migrate 迁移全部 OK、系统检查 0 issues、开发服务器在 http://127.0.0.1:8000/ 启动并正常应答 GET / 200}
+    \label{fig:env}
+\end{figure}
+
+以上六项覆盖了 19-1 与 19-5 的全部验收点：公开可读、注册可写、仅作者可编辑、admin 发帖与归属展示均实测通过。
+
+\section{Discussion}
+
+1、权限模型的反转。Learning Log 中用户只能看到自己的数据（查询时按 owner 过滤）；本题反转为"读全公开、写要保护"。权限集中在两个写视图里，一处逻辑只负责一件事，出错容易定位。
+
+2、为什么用 404 而不是 403。对非作者的编辑请求返回 Http404，表现与"帖子不存在"一致，不泄露"存在但不属于你"的信息。模板中用 \texttt{\{\% if post.owner == user \%\}} 隐藏他人的"编辑"链接只是界面礼貌；真正的门是视图中的归属判断——手动拼接 URL 同样会被拦截（图~\ref{fig:edit} 右）。
+
+3、开发中实际踩的坑。（a）settings.py 中一个全角逗号（U+FF0C）引发 SyntaxError，Python 报 ``invalid character''，排查发现是输入法中文标点；（b）模板引用未注册的路由名导致 NoReverseMatch，根因是 urls.py 未登记对应路由，而非模板语法错误；（c）本机输入法的智能联想会把英文关键词转成中文（block content 被替换为"阻挡内容"），Django 模板标签内必须是纯英文。三个问题的共同教训：路由、视图、模板、输入法处在同一条依赖链上，出错时应按链条逐层确认，而不是盯着报错页面猜。
+
+4、局限与改进。当前仅是开发配置（DEBUG=True、ALLOWED\_HOSTS 未配置、SQLite 单文件数据库），不能直接部署到公网；帖子为纯文本存储，没有 Markdown 渲染、分页与搜索，也没有自动化测试。后续可以补 TestCase 覆盖"未登录重定向、非作者 404、作者可编辑"三种情形，增加分页与搜索，换 PostgreSQL 并以 gunicorn 部署。
+
+\newpage
+
+% ============================================================
+% 批阅与成绩评定页
+% ============================================================
+
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[thick]
+    ($(current page.north west)+(2cm,-3cm)$)
+    rectangle
+    ($(current page.south east)+(-2cm,3.5cm)$);
+\end{tikzpicture}
+
+\vspace{1cm}
+
+\noindent \textbf{指导教师批阅意见：}
+\vspace{6cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent \textbf{成绩评定：}
+\vspace{2cm}
+\hfill
+
+\vspace{1cm}
+
+\noindent
+\hfill
+\textbf{指导教师签字：}\quad\quad\quad\quad\quad\\[0.5cm]
+
+\hfill
+\textbf{年}\quad\quad
+\textbf{月}\quad\quad
+\textbf{日}\quad
+
+\vspace{1cm}
+
+\noindent \textbf{备注：}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    anchor=north west,
+    inner sep=0pt,
+    text width=\dimexpr\paperwidth-4cm\relax
+  ] at ($(current page.south west)+(2cm,3.1cm)$) {
+    \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
+      \small
+      \noindent
+      \textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+      \phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+    \end{minipage}
+  };
+\end{tikzpicture}
+
+\end{document}
