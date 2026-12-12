@@ -1,0 +1,13 @@
+{% extends 'blogs/base.html' %}
+
+{% block content %}
+  <p>登录你的博客账号：</p>
+  <form action="{% url 'accounts:login' %}" method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button name="submit">登录</button>
+  </form>
+  {% if form.errors %}
+    <p>用户名或密码不正确，请重试。</p>
+  {% endif %}
+{% endblock content %}
