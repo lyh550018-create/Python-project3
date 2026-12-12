@@ -70,6 +70,4 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-浏览器打开 http://127.0.0.1:8000/。国内网络装依赖可以走镜像：pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
-
 实验报告在 report/项目三-实验报告.pdf。
