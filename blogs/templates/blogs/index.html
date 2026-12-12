@@ -1,0 +1,18 @@
+{% extends 'blogs/base.html' %}
+
+{% block content %}
+  <p><a href="{% url 'blogs:new_post' %}">+写新帖</a></p>
+  <ul>
+    {% for post in posts %}
+      <li>
+        <p>{{ post.title }} —— {{ post.date_added|date:'Y-m-d H:i' }}（作者：{{ post.owner }}）</p>
+        <p>{{ post.text }}</p>
+        {% if post.owner == user %}
+          <a href="{% url 'blogs:edit_post' post.id %}">编辑</a>
+        {% endif %}
+      </li>
+    {% empty %}
+      <li>还没有帖子。</li>
+    {% endfor %}
+  </ul>
+{% endblock content %}

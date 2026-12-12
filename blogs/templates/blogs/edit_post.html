@@ -1,0 +1,10 @@
+{% extends 'blogs/base.html' %}
+
+{% block content %}
+  <p>编辑帖子：</p>
+  <form action="{% url 'blogs:edit_post' post.id %}" method="post">
+    {% csrf_token %}
+    {{ form.as_div }}
+    <button name="submit">保存修改</button>
+  </form>
+{% endblock content %}
