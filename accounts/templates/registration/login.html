@@ -2,7 +2,7 @@
 
 {% block content %}
   <p>登录你的博客账号：</p>
-  <form action="{% url 'accounts:login' %}" method="post">
+  <form method="post">
     {% csrf_token %}
     {{ form.as_div }}
     <button name="submit">登录</button>
