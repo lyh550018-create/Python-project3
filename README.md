@@ -35,6 +35,8 @@ Blog/
     └── templates/registration/   # login / register 模板
 ```
 
+（未列出的 asgi.py、wsgi.py、apps.py、tests.py、migrations 等为 startapp 自动生成的脚手架文件。）
+
 ## 环境要求
 
 - Python 3.13（开发环境实测 3.13.14）
@@ -64,7 +66,14 @@ pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
 | admin | 超级用户 | 可进 `/admin/` 后台；示例帖子作者，演示"编辑自己的帖子" |
 | test | 普通用户 | 演示"登录后可发帖、但不能编辑别人的帖子" |
 
-密码为提交者本地演示所设。如需重置，可执行 `python manage.py changepassword admin`（或 `test`）；也可以直接在网站"注册"页新建自己的账号。
+密码为提交者本地演示所设，未随仓库公开。首次演示前建议分别重置两个账号的密码：
+
+```bash
+python manage.py changepassword admin
+python manage.py changepassword test
+```
+
+也可以直接在网站"注册"页新建自己的账号。
 
 ## 页面路由
 
